@@ -9,8 +9,8 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
-EPS = sys.float_info.epsilon   # used by ClusterLoss and externally (same as the original util.py)
-_EPS_IMC = 1e-8                # used inside IMCClusterLoss (the original cell had EPS = 1e-8)
+EPS = sys.float_info.epsilon   
+_EPS_IMC = 1e-8               
 
 
 def compute_joint(view1, view2):
