@@ -295,7 +295,6 @@ Gene expression prediction (main pipeline) — all computed in log2 space by `me
 ```python
 PCC            # mean per-gene Pearson correlation between predicted and true expression
 PCC-10/50/200  # PCC restricted to the k most highly expressed genes (by mean ground truth)
-SpotPCC        # mean per-spot PCC
 MAE / MSE      # absolute / squared error over all genes and spots
 ```
 
