@@ -297,7 +297,6 @@ PCC            # mean per-gene Pearson correlation between predicted and true ex
 PCC-10/50/200  # PCC restricted to the k most highly expressed genes (by mean ground truth)
 SpotPCC        # mean per-spot PCC
 MAE / MSE      # absolute / squared error over all genes and spots
-RVD            # per-gene |std_pred − std_true| / std_true (relative variance deviation)
 ```
 
 Clustering (legacy pipeline): ACC / NMI / ARI on the K-means clustering of the fused representation, higher is better.
