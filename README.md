@@ -2,14 +2,14 @@
   <b>English</b> | <a href="docs/README_zh.md">中文</a>
 </p>
 
-<div align="center">
+<div>
 
 <h2>Source code of HGSF</h2>
 
 </div>
 ***
 
-Welcome to the official implementation of **HGSF**.
+Welcome to the official implementation of **HGSF**. 
 
 
 
