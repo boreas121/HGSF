@@ -4,33 +4,12 @@
 
 <div align="center">
 
-<h2>[Under Review] 💫 Hyperbolic Geodesic Secant Flow for Incomplete Multi-View Representation Learning</h2>
+<h2>Source code of HGSF</h2>
 
-[Yiteng Yuan]()<sup>1</sup>, [Chang Tang]()<sup>1</sup>, [Lianbo Guo]()<sup>1</sup>
-
-<sup>1</sup>[Huazhong University of Science and Technology](https://www.hust.edu.cn/)
-
-</div>
 
 ***
 
-Welcome to the official implementation of **HGSF** (Hyperbolic Geodesic Secant Flow), our work on incomplete multi-view representation learning (IMVRL). HGSF recovers missing views by transporting latent representations along **hyperbolic geodesics** instead of Euclidean chords:
-
-- a **data-calibrated Poincaré ball** provides the transport geometry, so the path follows the tree-like organization that the latent space spontaneously forms during cross-view consistency training;
-- closed-form **Möbius geodesics** serve as transport paths (O(d) per evaluation, no iterative solver, no learnable path parameters);
-- an **interval secant velocity field** decouples the truncation error from path curvature, and a **cumulative displacement consistency (CDC)** loss keeps few-step integration self-consistent along the same geodesic;
-- the field is **invertible**, so a single network supports bidirectional completion.
-
-The pipeline is agnostic to the number of views: two views proceed directly (clustering / classification), and three views (local / neighbor / global H&E embeddings) support **gene expression prediction** on spatial transcriptomics.
-
-
-### Overview
-<p align="center">
-  <img src="./HGSF_overview.png" alt="HGSF framework" width="100%">
-</p>
-
-
-
+Welcome to the official implementation of **HGSF**.
 
 
 
@@ -45,18 +24,17 @@ The pipeline is agnostic to the number of views: two views proceed directly (clu
   - [2.3 Data Pipeline & Missing-View Simulation](#23-data-pipeline--missing-view-simulation)
   - [2.4 Outputs](#24-outputs)
 - [3. 🔬 Loss](#3--loss)
-- [4. 🧩 Method Overview](#4--method-overview)
-- [5. 📊 Dataset](#5--dataset)
+- [4. 📊 Dataset](#5--dataset)
   - [5.1 Spatial Transcriptomics Benchmarks](#51-spatial-transcriptomics-benchmarks)
   - [5.2 Three-View Construction & Gene Panel](#52-three-view-construction--gene-panel)
   - [5.3 Legacy Multi-View `.mat` Format (Clustering)](#53-legacy-multi-view-mat-format-clustering)
   - [5.4 Evaluation Metrics](#54-evaluation-metrics)
-- [6. 💻 User Guide](#6--user-guide)
+- [5. 💻 User Guide](#6--user-guide)
   - [6.1 Requirements](#61-requirements)
   - [6.2 HuggingFace Token](#62-huggingface-token)
   - [6.3 Device Selection](#63-device-selection)
   - [6.4 Platform Notes](#64-platform-notes)
-- [7. 🙏 Acknowledgments](#7--acknowledgments)
+- [6. 🙏 Acknowledgments](#7--acknowledgments)
 
 ---
 
@@ -238,25 +216,10 @@ L_cross = L_clu (cross-view) + λ_r·L_rad (radius consistency)+λ·L_comp
 
 Optimization is effectively **two-stage**: the curvature starts at ≈ 0 (Euclidean straight paths) while the autoencoders and the semantic/entropy objectives form the common latent space; after data-driven calibration (epochs 3 and 30) the transport switches to calibrated hyperbolic geodesics, and L_cdc joins from epoch 20.
 
----
 
-## 4. 🧩 Method Overview
+## 4. 📊 Dataset
 
-HGSF is built on three core design axes and one end-to-end pipeline:
-
-**① Tree-like latent organization (motivation).** Cross-view consistency training spontaneously organizes the latent space into a tree-like hierarchy: the latent norm is strongly correlated with the dendrogram height (low-norm latents = shallow, coarse clusters). This is verified by a high cophenetic correlation, a Gromov relaxation ratio well below the Gaussian null across kNN scales, and negligible H1 persistence (Section 3.1 of the paper).
-
-**② Calibrated Poincaré ball (path axis).** The curvature is calibrated from the observed latent norms (high quantile + safety margin, target ball occupancy 0.9), so the conformal factor is uniformly bounded and the geometry is invariant to global rescaling. Closed-form Möbius geodesics bend toward the origin — the coarse-grained center — and stay within the data support, whereas Euclidean chords cut across low-support structural gaps (verified on > 99% of endpoint pairs, Properties 1–2).
-
-**③ Interval secant field + CDC (field axis).** The velocity field matches **interval secant mean velocities** instead of instantaneous tangents: a matched Euler step lands exactly on the path, so the truncation error is decoupled from curvature (‖x_N − z2‖ ≤ (e^L − 1)/L · ε, no curvature term, no explicit N). The **cumulative displacement consistency loss** additionally requires that predictions from different starting points agree on one endpoint, keeping few-step integration self-consistent; since the continuous-time flow is invertible, a single network supports bidirectional completion via time/sign reversal.
-
-**④ End-to-end completion pipeline.** V view-specific autoencoders map heterogeneous views into a common 128-d latent space (L_rec); cross-view NT-Xent + radius consistency align angular and radial coordinates (L_cross); entropy-weighted clr-space fusion produces the fused prediction (L_entropy). At inference, a missing view is imputed by **averaging the flow integration over the present, supervised views** (observed latents are projected into the ball); the fused representation feeds a Ridge probe (α = 10) for gene expression prediction, and K-means / a linear SVM probe for clustering / classification.
-
----
-
-## 5. 📊 Dataset
-
-### 5.1 Spatial Transcriptomics Benchmarks
+### 4.1 Spatial Transcriptomics Benchmarks
 
 All four datasets come from **HEST v1.1.0** (`MahmoodLab/hest`, downloaded by `dataset_download_hest1k.py`) and pair H&E images with spatially resolved gene expression:
 
@@ -277,7 +240,7 @@ We adopt a **slide-level holdout** protocol shared by all compared methods: the 
 └── DLPFC/
 ```
 
-### 5.2 Three-View Construction & Gene Panel
+### 4.2 Three-View Construction & Gene Panel
 
 Following the SPA protocol, each spot is described by three H&E-derived views extracted with **UNI** (ViT-L/16):
 
@@ -288,7 +251,7 @@ Following the SPA protocol, each spot is described by three H&E-derived views ex
 The gene panel is a fixed set of ≈ 200 genes shared across all slides: union HVG (2000 per slide, after `normalize_total` + `log1p`) → intersection of the top-300 mean-expressed and top-300 std-expressed genes. Expression is transformed by log2(x+1) and standardized with training-split statistics.
 
 
-### 5.4 Evaluation Metrics
+### 4.4 Evaluation Metrics
 
 Gene expression prediction (main pipeline) — all computed in log2 space by `metrics.compute_metrics`:
 
@@ -302,9 +265,9 @@ Clustering (legacy pipeline): ACC / NMI / ARI on the K-means clustering of the f
 
 ---
 
-## 6. 💻 User Guide
+## 5. 💻 User Guide
 
-### 6.1 Requirements
+### 5.1 Requirements
 
 | Library | Tested | Purpose |
 |---|---|---|
@@ -319,17 +282,17 @@ Clustering (legacy pipeline): ACC / NMI / ARI on the K-means clustering of the f
 | matplotlib | — | all figures |
 | thop *(optional)* | — | FLOPs profiling (`CFG.run_diagnostics = True`) |
 
-### 6.2 HuggingFace Token
+### 5.2 HuggingFace Token
 
 Both `dataset_download_hest1k.py` and `preprocess.py` call `huggingface_hub.login(...)`. Paste your User Access Token from <https://huggingface.co/settings/tokens> — it is required to access `MahmoodLab/hest` (dataset) and `MahmoodLab/uni` (backbone).
 
-### 6.3 Device Selection
+### 5.3 Device Selection
 
 - `train.py` presets `CUDA_VISIBLE_DEVICES` from `CFG.gpu` (default `"0"`); pick another GPU by editing this field.
 - `models.py` auto-selects `cuda:0` when available and falls back to CPU otherwise.
 - All paper experiments were conducted on **NVIDIA RTX 4090**.
 
-### 6.4 Platform Notes
+### 5.4 Platform Notes
 
 - **Linux / Windows + NVIDIA GPU** (recommended): install PyTorch from the cu121 wheels; everything runs as-is.
 - **CPU-only**: training works but is slow (full slides are loaded into memory); reduce `CFG.train_epochs` or run one dataset at a time.
@@ -339,7 +302,7 @@ Both `dataset_download_hest1k.py` and `preprocess.py` call `huggingface_hub.logi
 
 ---
 
-## 7. 🙏 Acknowledgments
+## 6. 🙏 Acknowledgments
 
 HGSF builds on the open-source ecosystem:
 
