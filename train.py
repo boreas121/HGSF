@@ -240,9 +240,6 @@ class HGSF(nn.Module):
                         batch_view[i][index_both])
 
                 # ============ 2. Flow (geodesics + symmetric augmentation) ============
-                # NEW: V-view generalization of the original 50% swap; with symmetry on,
-                # each batch draws one random ordered view pair; the asymmetric mode fixes
-                # (view0 -> view1) (matching the original z1 -> z2)
                 B = z_list[0].shape[0]
                 dt = sched.dt
                 if sched.symmetric:
@@ -260,8 +257,6 @@ class HGSF(nn.Module):
                 flow_loss = sched.secant_residual(x_a, x_b, u_p, t_a, t_b)
 
                 # ============ 3. Cumulative Displacement Consistency (CDC) ============
-                # NEW: velocity_consistency -> cdc_consistency (paper L_cdc, step=10);
-                # the warmup / bootstrap / weight L_2 structure is unchanged
                 use_vel = (L_2 > 0) and (epoch >= VEL_WARMUP_EPOCH)
                 if use_vel:
                     vel_loss = sched.cdc_consistency(
@@ -301,9 +296,6 @@ class HGSF(nn.Module):
                 consis_loss = consis_loss / V
 
                 # ============ 4b. Entropy-weighted hierarchical loss ============
-                # Use clusterLayer (softmax probabilities, non-negative) rather than
-                # align_proj (signed, L2-normalized); the latter would produce
-                # log(negative) = NaN and poison the encoder weights.
                 y_list_ent = [self.clusterLayer(z)[0] for z in z_list]
                 yh_ent = self.clusterLayer(h)[0]
                 y_lgs = [_safe_log(log_center(y) + EPS) for y in y_list_ent]
@@ -327,14 +319,9 @@ class HGSF(nn.Module):
                         z_list[i].norm(dim=-1), z_list[j].norm(dim=-1))
                 rad_loss = rad_loss / V
 
+                cross_loss = consis_loss + rad_loss * L_5 + comp_loss * L_6
+
                 # ============ 4d. Post-completion semantic consistency  ============
-                # Paper's L_clu completion branch: F({y_src},{y_tgt}), y_v = h(z_v), z_v = G(z_u);
-                # z is obtained via flow integrate and is NOT detached -- gradients propagate back
-                # through integrate into the secant field (paper: "propagates supervision back to
-                # the secant field"); reuses the same ordered pair (i_src -> j_tgt) drawn in the
-                # flow block; with 2 views this coincides exactly with the paper formulation;
-                # the semantic encoding reuses the same align_proj + NT-Xent as L_3 (the
-                # implementation vehicle of F in code).
                 # Note: with symmetric=False the reverse direction (j -> i) is unsupervised;
                 if sched.symmetric:
                     z_hat_tgt = sched.integrate(self.flow, z_list[i_src])  # z_tgt = G(z_src)
@@ -344,13 +331,10 @@ class HGSF(nn.Module):
                 else:
                     comp_loss = torch.tensor(0.0, device=device)
 
-                # ============ 5. Total loss (original formula + L_rad * lambda_r + L_comp * lambda) ============
+                # ============ 5. Total loss============
                 loss = (rec_loss + flow_loss * L_1 + vel_loss * L_2
-                        + consis_loss * L_3 + entropy_loss * L_4
-                        + rad_loss * L_5 + comp_loss * L_6)
+                        + cross_loss * L_3 + entropy_loss * L_4)
 
-                # NEW NaN guard: stop-loss in place for any numerically unexpected branch,
-                # so gradients do not spread
                 if not torch.isfinite(loss):
                     print(f"[warn] ep{epoch}: non-finite loss "
                           f"(rec={float(rec_loss):.3e}, "
