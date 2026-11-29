@@ -319,17 +319,15 @@ class HGSF(nn.Module):
                         z_list[i].norm(dim=-1), z_list[j].norm(dim=-1))
                 rad_loss = rad_loss / V
 
+                z_hat_tgt = sched.integrate(self.flow, z_list[i_src])  # z_tgt = G(z_src)
+                z_hat_src = sched.integrate(self.flow, z_list[j_tgt])  # z_src = G(z_tgt)
+                comp_loss = self.align_loss(
+                    self.align_proj(z_hat_src), self.align_proj(z_hat_tgt))
+
                 cross_loss = consis_loss + rad_loss * L_5 + comp_loss * L_6
 
-                # ============ 4d. Post-completion semantic consistency  ============
-                # Note: with symmetric=False the reverse direction (j -> i) is unsupervised;
-                if sched.symmetric:
-                    z_hat_tgt = sched.integrate(self.flow, z_list[i_src])  # z_tgt = G(z_src)
-                    z_hat_src = sched.integrate(self.flow, z_list[j_tgt])  # z_src = G(z_tgt)
-                    comp_loss = self.align_loss(
-                        self.align_proj(z_hat_src), self.align_proj(z_hat_tgt))
-                else:
-                    comp_loss = torch.tensor(0.0, device=device)
+                
+            
 
                 # ============ 5. Total loss============
                 loss = (rec_loss + flow_loss * L_1 + vel_loss * L_2
