@@ -4,7 +4,7 @@
 
 <div>
 
-<h2>Source code of HGSF</h2>
+<h2>HGSF</h2>
 
 </div>
 ***
