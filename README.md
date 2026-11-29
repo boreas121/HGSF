@@ -150,7 +150,7 @@ train_epochs = 200
 seed         = 0
 
 # ---- Flow / Poincaré ball ----
-flow_num_steps  = 1       # Euler step budget (set to 10 for the multi-step secant configuration of the clustering experiments)
+flow_num_steps  = 10       # Euler step budget (set to 10 for the multi-step secant configuration of the clustering experiments)
 flow_beta_t     = 0.5     # t ~ Beta(β, β); β=0.5 follows the arcsine law
 flow_symmetric  = True    # random ordered view pairs -> bidirectional supervision
 flow_curv       = 1e-9    # initial curvature ≈ 0 (Euclidean chords during warm-up)
