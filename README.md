@@ -238,6 +238,21 @@ L_cross = L_clu (cross-view) + λ_r·L_rad (radius consistency)+λ·L_comp
 
 Optimization is effectively **two-stage**: the curvature starts at ≈ 0 (Euclidean straight paths) while the autoencoders and the semantic/entropy objectives form the common latent space; after data-driven calibration (epochs 3 and 30) the transport switches to calibrated hyperbolic geodesics, and L_cdc joins from epoch 20.
 
+---
+
+## 4. 🧩 Method Overview
+
+HGSF is built on three core design axes and one end-to-end pipeline:
+
+**① Tree-like latent organization (motivation).** Cross-view consistency training spontaneously organizes the latent space into a tree-like hierarchy: the latent norm is strongly correlated with the dendrogram height (low-norm latents = shallow, coarse clusters). This is verified by a high cophenetic correlation, a Gromov relaxation ratio well below the Gaussian null across kNN scales, and negligible H1 persistence (Section 3.1 of the paper).
+
+**② Calibrated Poincaré ball (path axis).** The curvature is calibrated from the observed latent norms (high quantile + safety margin, target ball occupancy 0.9), so the conformal factor is uniformly bounded and the geometry is invariant to global rescaling. Closed-form Möbius geodesics bend toward the origin — the coarse-grained center — and stay within the data support, whereas Euclidean chords cut across low-support structural gaps (verified on > 99% of endpoint pairs, Properties 1–2).
+
+**③ Interval secant field + CDC (field axis).** The velocity field matches **interval secant mean velocities** instead of instantaneous tangents: a matched Euler step lands exactly on the path, so the truncation error is decoupled from curvature (‖x_N − z2‖ ≤ (e^L − 1)/L · ε, no curvature term, no explicit N). The **cumulative displacement consistency loss** additionally requires that predictions from different starting points agree on one endpoint, keeping few-step integration self-consistent; since the continuous-time flow is invertible, a single network supports bidirectional completion via time/sign reversal.
+
+**④ End-to-end completion pipeline.** V view-specific autoencoders map heterogeneous views into a common 128-d latent space (L_rec); cross-view NT-Xent + radius consistency align angular and radial coordinates (L_cross); entropy-weighted clr-space fusion produces the fused prediction (L_entropy). At inference, a missing view is imputed by **averaging the flow integration over the present, supervised views** (observed latents are projected into the ball); the fused representation feeds a Ridge probe (α = 10) for gene expression prediction, and K-means / a linear SVM probe for clustering / classification.
+
+---
 
 ## 5. 📊 Dataset
 
