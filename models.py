@@ -519,7 +519,7 @@ class ResidualGuidedViewAttention(nn.Module):
 
 
 # ============================================================
-# SPA regression version: cross-view alignment projection head + NT-Xent
+# SPA regression version: cross-view alignment projection head
 # ============================================================
 class ProjectionHead(nn.Module):
     """SimCLR projection head 128 -> 128 -> 64; participates only in losses,
