@@ -294,6 +294,20 @@ class HGSF(nn.Module):
                     consis_loss = consis_loss + self.align_loss(
                         y_ntxent[i], y_ntxent[j])
                 consis_loss = consis_loss / V
+                 rad_loss = 0
+                                          
+                for i in range(V):
+                    j = (i + 1) % V
+                    rad_loss = rad_loss + F.mse_loss(
+                        z_list[i].norm(dim=-1), z_list[j].norm(dim=-1))
+                rad_loss = rad_loss / V
+
+                z_hat_tgt = sched.integrate(self.flow, z_list[i_src])  # z_tgt = G(z_src)
+                z_hat_src = sched.integrate(self.flow, z_list[j_tgt])  # z_src = G(z_tgt)
+                comp_loss = self.align_loss(
+                    self.align_proj(z_hat_src), self.align_proj(z_hat_tgt))
+
+                cross_loss = consis_loss + rad_loss * L_5 + comp_loss * L_6
 
                 # ============ 4b. Entropy-weighted hierarchical loss ============
                 y_list_ent = [self.clusterLayer(z)[0] for z in z_list]
@@ -309,26 +323,7 @@ class HGSF(nn.Module):
                 entropy_loss = F.kl_div(
                     _safe_log(yh_ent), y_star.detach(), reduction='batchmean')
 
-                # ============ 4c. Geometry consistency (L_rad radius consistency) ============
-                # r_v = ||z_v||_2 (paper eqn:rad); pairs follow the adjacent-ring pairing;
-                # reduces to the paper formula with 2 views
-                rad_loss = 0
-                for i in range(V):
-                    j = (i + 1) % V
-                    rad_loss = rad_loss + F.mse_loss(
-                        z_list[i].norm(dim=-1), z_list[j].norm(dim=-1))
-                rad_loss = rad_loss / V
-
-                z_hat_tgt = sched.integrate(self.flow, z_list[i_src])  # z_tgt = G(z_src)
-                z_hat_src = sched.integrate(self.flow, z_list[j_tgt])  # z_src = G(z_tgt)
-                comp_loss = self.align_loss(
-                    self.align_proj(z_hat_src), self.align_proj(z_hat_tgt))
-
-                cross_loss = consis_loss + rad_loss * L_5 + comp_loss * L_6
-
-                
-            
-
+               
                 # ============ 5. Total loss============
                 loss = (rec_loss + flow_loss * L_1 + vel_loss * L_2
                         + cross_loss * L_3 + entropy_loss * L_4)
@@ -375,11 +370,11 @@ class HGSF(nn.Module):
                     batch_losses = {
                         'rec': rec_loss,
                         'flow': flow_loss,
-                        'vel': vel_loss,         # semantics now L_cdc (cumulative displacement consistency)
-                        'cluster': consis_loss,  # semantics of term 4: cross-view NT-Xent
+                        'vel': vel_loss,         
+                        'cluster': cross_loss,  
                         'entropy': entropy_loss,
-                        'rad': rad_loss,         # NEW: L_rad
-                        'comp': comp_loss,       # NEW: post-completion semantic consistency L_comp
+                        'rad': rad_loss,         
+                        'comp': comp_loss,     
                         'total': loss,
                     }
                     for k in loss_hist:
@@ -620,7 +615,7 @@ def main(cfg, test_time=1):
         val_pcc_list.clear()
         run_sfx = f"_s{data_seed}" if test_time > 1 else ""
 
-        # ---------- 2. Simulate missingness (missing-view features zeroed) ----------
+        # ---------- 2. Simulate missingness----------
         mask_tr_np = get_mask(view_num, N_tr, cfg.missing_rate,
                               seed=cfg.seed + data_seed)
         mask_tr_f = mask_tr_np.astype('float32')
@@ -637,7 +632,7 @@ def main(cfg, test_time=1):
         val_idx, tr_idx = perm[:n_val], perm[n_val:]
         fit_idx = tr_idx[complete[tr_idx]] if cfg.fit_on == 'complete' else tr_idx
 
-        # ---------- 3. Config (key names follow the original icdm) ----------
+        # ---------- 3. Config  ----------
         ae_cfg = dict(batchnorm=True)
         for i in range(view_num):
             ae_cfg[f'arch{i + 1}'] = [int(X_tr[i].shape[1]),
