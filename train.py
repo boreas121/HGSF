@@ -6,7 +6,7 @@ import os
 
 from config import CFG, DATASETS, make_cfg
 
-# CUDA_VISIBLE_DEVICES must be set before importing torch (original args.gpu)
+# CUDA_VISIBLE_DEVICES
 os.environ['CUDA_VISIBLE_DEVICES'] = getattr(CFG, 'gpu', '0')
 
 import math
@@ -59,7 +59,7 @@ val_pcc_list = []
 
 
 # ============================================================
-# Main model: HGSF (V-view regression generalization of the original ICDM)
+# Main model: HGSF (V-view)
 # ============================================================
 class HGSF(nn.Module):
     def __init__(self, config, cfg):
@@ -108,7 +108,7 @@ class HGSF(nn.Module):
     def to_device(self, device):
         self.to(device)
 
-    # ================= Utility: normalize the mask dtype =================
+    # =================  normalize the mask dtype =================
     @staticmethod
     def _bool_mask(mask):
         m = torch.as_tensor(mask)
@@ -116,7 +116,7 @@ class HGSF(nn.Module):
             m = m != 0
         return m
 
-    # ================= Utility: normalize the entropy-weight shape =================
+    # ================= normalize the entropy-weight shape =================
     @staticmethod
     def _entropy_weight(y):
         e = torch.as_tensor(entropy(y), device=y.device)
@@ -139,7 +139,7 @@ class HGSF(nn.Module):
             return True
         return (u == 0 and v == 1)
 
-    # ================= NEW: auto-calibrate the curvature (V-view generalization) =================
+    # ================= auto-calibrate the curvature =================
     @torch.no_grad()
     def _auto_calibrate_curv(self, X_dev, mask_b, device, safety=1.15, n_sample=512):
         """Calibrate curv from the 99.9% norm quantile of the truly observed samples of
@@ -169,7 +169,7 @@ class HGSF(nn.Module):
               f"R_ball={1.0 / math.sqrt(curv_new):.4f}, "
               f"approx. ball share={self._auto_curv_target / safety:.2f}")
 
-    # ================= Training (V-view generalization of the original train) =================
+    # ================= Training  =================
     def train_poinc(self, config, X_dev, mask_dev, Y, tr_idx, val_idx,
                     optimizer, device):
         criterion_cluster = ClusterLoss(  # kept from the original implementation (currently unused)
@@ -290,7 +290,7 @@ class HGSF(nn.Module):
 
                 h = self.AttentionLayer(*z_list)
 
-                # ============ 4a. Cross-view Consistency (NT-Xent) ============
+                # ============ 4a. Cross-view Consistency ============
                 # Reuse a single y_ntxent to avoid repeated self.align_proj forwards inside the loop
                 y_ntxent = [self.align_proj(z) for z in z_list]
                 consis_loss = 0
@@ -317,7 +317,7 @@ class HGSF(nn.Module):
                 entropy_loss = F.kl_div(
                     _safe_log(yh_ent), y_star.detach(), reduction='batchmean')
 
-                # ============ 4c. Geometry consistency (L_rad radius consistency; NEW) ============
+                # ============ 4c. Geometry consistency (L_rad radius consistency) ============
                 # r_v = ||z_v||_2 (paper eqn:rad); pairs follow the adjacent-ring pairing;
                 # reduces to the paper formula with 2 views
                 rad_loss = 0
@@ -327,7 +327,7 @@ class HGSF(nn.Module):
                         z_list[i].norm(dim=-1), z_list[j].norm(dim=-1))
                 rad_loss = rad_loss / V
 
-                # ============ 4d. Post-completion semantic consistency (L_comp; NEW, tiny weight) ============
+                # ============ 4d. Post-completion semantic consistency  ============
                 # Paper's L_clu completion branch: F({y_src},{y_tgt}), y_v = h(z_v), z_v = G(z_u);
                 # z is obtained via flow integrate and is NOT detached -- gradients propagate back
                 # through integrate into the secant field (paper: "propagates supervision back to
@@ -380,7 +380,7 @@ class HGSF(nn.Module):
                 epoch_vel_loss += vel_loss.item()
                 epoch_n_batch += 1
 
-                # NEW: epoch-wise in-ball monitoring (covering all views)
+                #epoch-wise in-ball monitoring (covering all views)
                 with torch.no_grad():
                     s_b = torch.cat([z.norm(dim=-1) for z in z_list]) \
                         * sched.sqrt_c
@@ -388,8 +388,7 @@ class HGSF(nn.Module):
                     epoch_over += (s_b > 1.0 - sched.ball_eps).sum().item()
                     epoch_cnt += s_b.numel()
 
-                # ---- loss_hist logging (empty epochs explicitly filled with 0, no longer
-                #      reading undefined variables) ----
+        
                 if epoch_n_batch > 0:
                     batch_losses = {
                         'rec': rec_loss,
@@ -455,7 +454,7 @@ class HGSF(nn.Module):
         print("=" * 50 + "\n")
         return train_total_time, best_r
 
-    # ============ Inference: V-view generalization of the original evaluation / imputation logic ============
+    # ============ Inference ============
     @torch.no_grad()
     def infer_features(self, X_dev, mask_dev, device):
         """
@@ -758,7 +757,7 @@ def main(cfg, test_time=1):
         stats_runs['complete'].append(
             run_eval(X_te, mask_te_full, f"MR{cfg.missing_rate}_complete"))
 
-        # ---- Scenario 2: simulated missingness (prediction after flow imputation) ----
+        # ---- Scenario 2: simulated missingness ----
         if cfg.missing_rate > 0:
             mask_te = get_mask(view_num, N_te, cfg.missing_rate,
                                seed=cfg.seed + data_seed + 1000)
