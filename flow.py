@@ -124,32 +124,32 @@ class FlowScheduler:
         return F.mse_loss(w * u_pred, x_b - x_a)
 
     # ---------- Velocity consistency loss (replaced by L_cdc; kept for reference) ----------
-    def velocity_consistency_loss(self, model, x_t1, x_t2, t1, t2):
-        v1 = model(x_t1, t1.squeeze(-1))
-        v2 = model(x_t2, t2.squeeze(-1))
-        lhs = (1 - t2) * v2 - (1 - t1) * v1
-        rhs = x_t1 - x_t2
-        return F.mse_loss(lhs, rhs)
+    # def velocity_consistency_loss(self, model, x_t1, x_t2, t1, t2):
+    #     v1 = model(x_t1, t1.squeeze(-1))
+    #     v2 = model(x_t2, t2.squeeze(-1))
+    #     lhs = (1 - t2) * v2 - (1 - t1) * v1
+    #     rhs = x_t1 - x_t2
+    #     return F.mse_loss(lhs, rhs)
 
-    def velocity_consistency_loss_grid(self, model, path, t, dt):
-        t = t.clamp(max=max(1.0 - 2.0 * dt, 0.0))
-        x_a = path(t)
-        x_m = path(t + dt)
-        x_c = path(t + 2.0 * dt)
-        v_a = model(x_a, t.squeeze(-1))
-        v_m = model(x_m, (t + dt).squeeze(-1))
-        return F.mse_loss(dt * (v_a + v_m), x_c - x_a)
+    # def velocity_consistency_loss_grid(self, model, path, t, dt):
+    #     t = t.clamp(max=max(1.0 - 2.0 * dt, 0.0))
+    #     x_a = path(t)
+    #     x_m = path(t + dt)
+    #     x_c = path(t + 2.0 * dt)
+    #     v_a = model(x_a, t.squeeze(-1))
+    #     v_m = model(x_m, (t + dt).squeeze(-1))
+    #     return F.mse_loss(dt * (v_a + v_m), x_c - x_a)
 
-    def velocity_consistency(self, model, path, B, device, dt_min=0.3, dt_max=0.5):
-        if self.num_steps == 1:
-            t1 = torch.rand(B, 1, device=device) * (0.5 - dt_min) + dt_min * 0.5
-            dt12 = torch.rand(B, 1, device=device) * (dt_max - dt_min) + dt_min
-            t2 = (t1 + dt12).clamp(max=1.0 - self.eps)
-            return self.velocity_consistency_loss(model, path(t1), path(t2), t1, t2)
-        t = self.sample_t(B, device).clamp(max=max(1.0 - 2.0 * self.dt, self.eps))
-        return self.velocity_consistency_loss_grid(model, path, t, self.dt)
+    # def velocity_consistency(self, model, path, B, device, dt_min=0.3, dt_max=0.5):
+    #     if self.num_steps == 1:
+    #         t1 = torch.rand(B, 1, device=device) * (0.5 - dt_min) + dt_min * 0.5
+    #         dt12 = torch.rand(B, 1, device=device) * (dt_max - dt_min) + dt_min
+    #         t2 = (t1 + dt12).clamp(max=1.0 - self.eps)
+    #         return self.velocity_consistency_loss(model, path(t1), path(t2), t1, t2)
+    #     t = self.sample_t(B, device).clamp(max=max(1.0 - 2.0 * self.dt, self.eps))
+    #     return self.velocity_consistency_loss_grid(model, path, t, self.dt)
 
-    # ---------- NEW: cumulative displacement consistency (paper L_cdc: eqn:cum / eqn:Phi / eqn:cdc) ----------
+    # ---------- cumulative displacement consistency (L_cdc: eqn:cum / eqn:Phi / eqn:cdc) ----------
     def _cum_endpoint(self, model, path, t, h):
         """Phi_theta(t) = gamma*(t) + sum_{k=0}^{M(t)-1} w_k(t) * F_theta(gamma*(t+kh), t+kh),
         where w_k(t) = h for k < M(t)-1 and w_{M(t)-1}(t) = r(t) = ell(t) - (M(t)-1)h, with ell(t) = 1-t"""
@@ -179,12 +179,6 @@ class FlowScheduler:
         return F.mse_loss(self._cum_endpoint(model, path, lo, h),
                           self._cum_endpoint(model, path, hi, h))
 
-    # ---------- One-step extrapolation ----------
-    def one_step(self, model, x):
-        if self.num_steps != 1:
-            raise RuntimeError("one_step is only available when num_steps == 1; use integrate() instead")
-        t0 = torch.zeros(x.shape[0], device=x.device)
-        return self._project(x + model(x, t0))
 
     # ---------- Integration ----------
     def integrate(self, model, x, reverse=False):
