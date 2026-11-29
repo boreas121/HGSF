@@ -134,7 +134,6 @@ Key fields of `CFG` (all in `config.py`):
 ```py
 # ---- Data ----
 missing_rate = 0.5        # simulated view missingness (train & test)
-test_ratio    = 0.1       # test within training slides
 log_y        = True       # log2(x+1) transform of gene expression
 zscore_y     = True       # gene-wise standardization (train statistics shared with test)
 
