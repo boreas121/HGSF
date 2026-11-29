@@ -162,7 +162,7 @@ flow_ball_eps   = 1e-4    # tail projection margin
 vel_warmup_epoch = 20     # L_cdc activated after this epoch
 cdc_num_steps    = 10     # N in L_cdc (h = 1/N)
 
-# ---- Loss weights [L_sflow, L_cdc, L_ntxent, L_entropy] ----
+# ---- Loss weights [L_sflow, L_cdc, L_cross, L_entropy] ----
 lamda_List = [[1.0, 1.0, 1.0, 1.0]]
 
 # ---- Regression probe ----
@@ -225,7 +225,7 @@ The overall objective follows Eq. (22) of the paper, with two additional small-w
 
 ```
 L = L_rec + λ1·L_sflow + λ2·L_cdc + λ3·L_cross + λ4·L_entropy,
-L_cross = L_clu (cross-view NT-Xent) + λ_r·L_rad (radius consistency)
+L_cross = L_clu (cross-view) + λ_r·L_rad (radius consistency)+λ·L_comp
 ```
 
 | Term | `loss_hist` key | Weight (default) | Role |
