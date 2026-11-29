@@ -60,7 +60,7 @@ class CFG:
     seed = 0
 
     # ---- Flow ----
-    flow_num_steps = 1
+    flow_num_steps = 10
     flow_beta_t = 0.5
     flow_eps = 1e-4
     flow_symmetric = True       # symmetric augmentation (random ordered view pairs)
