@@ -1,7 +1,3 @@
-<p align="center">
-  <b>English</b> | <a href="docs/README_zh.md">中文</a>
-</p>
-
 <div>
 
 <h2>HGSF</h2>
