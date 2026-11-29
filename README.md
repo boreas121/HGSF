@@ -141,7 +141,6 @@ zscore_y     = True       # gene-wise standardization (train statistics shared w
 # ---- Network ----
 latent_dim   = 128        # shared latent dimension d
 hidden       = 1024       # autoencoder width
-n_clusters   = 128        # ClusterProject head size (used by the entropy weighting)
 
 # ---- Training ----
 lr           = 1e-4       # Adam
