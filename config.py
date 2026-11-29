@@ -50,7 +50,6 @@ class CFG:
     # ---- Network ----
     latent_dim = 128
     hidden = 1024
-    n_clusters = 128
 
     # ---- Training ----
     lr = 1e-4
