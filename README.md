@@ -30,15 +30,14 @@ Welcome to the official implementation of **HGSF**.
   - [2.4 Outputs](#24-outputs)
 - [3. 🔬 Loss](#3--loss)
 - [4. 📊 Dataset](#5--dataset)
-  - [5.1 Spatial Transcriptomics Benchmarks](#51-spatial-transcriptomics-benchmarks)
-  - [5.2 Three-View Construction & Gene Panel](#52-three-view-construction--gene-panel)
-  - [5.3 Legacy Multi-View `.mat` Format (Clustering)](#53-legacy-multi-view-mat-format-clustering)
-  - [5.4 Evaluation Metrics](#54-evaluation-metrics)
+  - [4.1 Spatial Transcriptomics Benchmarks](#51-spatial-transcriptomics-benchmarks)
+  - [4.2 Three-View Construction & Gene Panel](#52-three-view-construction--gene-panel)
+  - [4.3 Evaluation Metrics](#54-evaluation-metrics)
 - [5. 💻 User Guide](#6--user-guide)
-  - [6.1 Requirements](#61-requirements)
-  - [6.2 HuggingFace Token](#62-huggingface-token)
-  - [6.3 Device Selection](#63-device-selection)
-  - [6.4 Platform Notes](#64-platform-notes)
+  - [5.1 Requirements](#61-requirements)
+  - [5.2 HuggingFace Token](#62-huggingface-token)
+  - [5.3 Device Selection](#63-device-selection)
+  - [5.4 Platform Notes](#64-platform-notes)
 - [6. 🙏 Acknowledgments](#7--acknowledgments)
 
 ---
@@ -256,7 +255,7 @@ Following the SPA protocol, each spot is described by three H&E-derived views ex
 The gene panel is a fixed set of ≈ 200 genes shared across all slides: union HVG (2000 per slide, after `normalize_total` + `log1p`) → intersection of the top-300 mean-expressed and top-300 std-expressed genes. Expression is transformed by log2(x+1) and standardized with training-split statistics.
 
 
-### 4.4 Evaluation Metrics
+### 4.3 Evaluation Metrics
 
 Gene expression prediction (main pipeline) — all computed in log2 space by `metrics.compute_metrics`:
 
