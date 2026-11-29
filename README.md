@@ -134,7 +134,7 @@ Key fields of `CFG` (all in `config.py`):
 ```py
 # ---- Data ----
 missing_rate = 0.5        # simulated view missingness (train & test)
-val_ratio    = 0.1        # spot-level validation split within training slides
+test_ratio    = 0.1       # test within training slides
 log_y        = True       # log2(x+1) transform of gene expression
 zscore_y     = True       # gene-wise standardization (train statistics shared with test)
 
@@ -151,16 +151,14 @@ seed         = 0
 # ---- Flow / Poincaré ball ----
 flow_num_steps  = 10       # Euler step budget (set to 10 for the multi-step secant configuration of the clustering experiments)
 flow_beta_t     = 0.5     # t ~ Beta(β, β); β=0.5 follows the arcsine law
-flow_symmetric  = True    # random ordered view pairs -> bidirectional supervision
 flow_curv       = 1e-9    # initial curvature ≈ 0 (Euclidean chords during warm-up)
 flow_auto_curv  = True    # data-driven curvature calibration
 flow_auto_curv_target = 0.9      # target ball occupancy s*
-flow_auto_curv_epochs = [3, 30]   # calibration points (after the warm-up)
+flow_auto_curv_epochs = [3, 30]   # calibration points 
 flow_ball_eps   = 1e-4    # tail projection margin
 
 # ---- CDC (cumulative displacement consistency, L_cdc) ----
-vel_warmup_epoch = 20     # L_cdc activated after this epoch
-cdc_num_steps    = 10     # N in L_cdc (h = 1/N)
+vel_warmup_epoch = 20     
 
 # ---- Loss weights [L_sflow, L_cdc, L_cross, L_entropy] ----
 lamda_List = [[1.0, 1.0, 1.0, 1.0]]
