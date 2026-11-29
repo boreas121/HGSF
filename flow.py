@@ -123,7 +123,7 @@ class FlowScheduler:
         w = (t_b - t_a).clamp_min(self.eps)
         return F.mse_loss(w * u_pred, x_b - x_a)
 
-    # ---------- Velocity consistency loss (replaced by L_cdc; kept for reference) ----------
+    # ---------- Velocity consistency loss ----------
     # def velocity_consistency_loss(self, model, x_t1, x_t2, t1, t2):
     #     v1 = model(x_t1, t1.squeeze(-1))
     #     v2 = model(x_t2, t2.squeeze(-1))
