@@ -11,6 +11,11 @@
 
 Welcome to the official implementation of **HGSF**. 
 
+### Overview
+<p align="center">
+  <img src="./HGSF_overview.png" alt="HGSF framework" width="100%">
+</p>
+
 
 
 ### 📑 Table of Contents
