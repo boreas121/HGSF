@@ -135,7 +135,6 @@ flow_auto_curv_target = 0.9      # target ball occupancy s*
 flow_auto_curv_epochs = [3, 30]   # calibration points 
 flow_ball_eps   = 1e-4    # tail projection margin
 
-# ---- CDC (cumulative displacement consistency, L_cdc) ----
 vel_warmup_epoch = 20     
 
 # ---- Loss weights [L_sflow, L_cdc, L_cross, L_entropy] ----
