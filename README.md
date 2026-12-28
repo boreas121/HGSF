@@ -76,14 +76,17 @@ python train.py --dataset her2st --gpu 1
 ```shell
 HGSF
 ├── data/
+│   ├── _init_.py   
 │   ├── config.py        # CFG + DATASETS registry + clustering configs
 │   ├── dataset_download_hest1k.py
 │   ├── preprocess.py    # UNI embeddings + gene panel
 │   └── data.py          # load_spa_data + .mat loader
 ├── model/
+│   ├── _init_.py   
 │   ├── models.py        # Autoencoder / ClusterProject / ProjectionHead / CrossViewNTXent / MultiViewAttention
 │   └── flow.py           # FlowNet + FlowScheduler
 ├── objectives/
+│   ├── _init_.py   
 │   ├── losses.py         # ClusterLoss / entropy / log_center
 │   ├── metrics.py        # PCC / SpotPCC / MAE / MSE / RVD + CSV
 │   └── utils.py          # seeding, get_mask, batching
